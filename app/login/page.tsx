@@ -15,6 +15,10 @@ export default function LoginPage() {
 
   // เช็คว่า login แล้วหรือยัง
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('portal_error')) {
+      setError('เข้าสู่ระบบผ่านหน้าเมนูไม่สำเร็จ กรุณาลองเปิดจากหน้าเมนูอีกครั้ง');
+      return;
+    }
     checkAuthStatus();
   }, []);
 
