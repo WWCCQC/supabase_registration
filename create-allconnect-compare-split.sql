@@ -3,6 +3,7 @@
 --   allconnect_compare_rows               technician detail table page        (reload on page/status/search)
 --   allconnect_compare_depot_technicians  technicians without work in a depot (loaded when a depot is expanded)
 -- Business rules are identical to public.allconnect_compare_jobs_dashboard (create-allconnect-jobs-dashboard.sql).
+-- A selected month (p_month) counts jobs cumulatively: every uploaded Month up to and including it.
 -- IDs remain text: trim boundary whitespace, never cast to a number.
 -- Functions are plpgsql so each call is planned with the actual filter values (lets the indexes below be used).
 
@@ -64,7 +65,7 @@ BEGIN
         CASE WHEN btrim(a."Job_Install") ~ '^[0-9]+$' THEN btrim(a."Job_Install")::numeric ELSE 0 END AS install_count,
         CASE WHEN btrim(a."Job_Repair") ~ '^[0-9]+$' THEN btrim(a."Job_Repair")::numeric ELSE 0 END AS repair_count
       FROM public.allconnect a
-      WHERE p_month IS NULL OR btrim(a."Month") = p_month
+      WHERE p_month IS NULL OR btrim(a."Month") <= p_month
     ), source_meta AS (
       SELECT count(*) AS total_rows,
              count(*) FILTER (WHERE handler_id IS NULL) AS missing_handler_rows,
@@ -241,7 +242,7 @@ BEGIN
         CASE WHEN btrim(a."Job_Install") ~ '^[0-9]+$' THEN btrim(a."Job_Install")::numeric ELSE 0 END AS install_count,
         CASE WHEN btrim(a."Job_Repair") ~ '^[0-9]+$' THEN btrim(a."Job_Repair")::numeric ELSE 0 END AS repair_count
       FROM public.allconnect a
-      WHERE p_month IS NULL OR btrim(a."Month") = p_month
+      WHERE p_month IS NULL OR btrim(a."Month") <= p_month
     ), source_meta AS (
       SELECT count(*) AS total_rows, max(created_at) AS imported_at, max(updated_at) AS updated_at,
              (SELECT max(t.update_at) FROM public.allconnect_technicians t) AS technicians_updated_at
@@ -362,12 +363,12 @@ BEGIN
       SELECT btrim(a."STAFF_ID") AS tech_id
       FROM public.allconnect a
       WHERE btrim(a."STAFF_ID") IN (SELECT tech_id FROM depot_heads)
-        AND (p_month IS NULL OR btrim(a."Month") = p_month)
+        AND (p_month IS NULL OR btrim(a."Month") <= p_month)
       GROUP BY 1
       HAVING sum(CASE WHEN btrim(a."Job_Install") ~ '^[0-9]+$' THEN btrim(a."Job_Install")::numeric ELSE 0 END
                + CASE WHEN btrim(a."Job_Repair") ~ '^[0-9]+$' THEN btrim(a."Job_Repair")::numeric ELSE 0 END) > 0
     )
-    SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM public.allconnect a WHERE p_month IS NULL OR btrim(a."Month") = p_month)
+    SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM public.allconnect a WHERE p_month IS NULL OR btrim(a."Month") <= p_month)
       -- No comparison data: every technician is 'pending', not 'without_work'.
       THEN '[]'::jsonb
       ELSE coalesce((SELECT jsonb_agg(jsonb_build_object(

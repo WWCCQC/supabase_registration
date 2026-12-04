@@ -1,5 +1,6 @@
 -- Match allconnect_technicians heads by tech_id to STAFF_ID and sum completed jobs.
 -- Zero-quantity rows do not count as completed work.
+-- A selected month (p_month) counts jobs cumulatively: every uploaded Month up to and including it.
 -- IDs remain text: trim boundary whitespace, never cast to a number.
 CREATE OR REPLACE FUNCTION public.allconnect_compare_jobs_dashboard(
   p_rbm text DEFAULT NULL,
@@ -20,7 +21,7 @@ WITH job_source AS MATERIALIZED (
     CASE WHEN btrim(a."Job_Install") ~ '^[0-9]+$' THEN btrim(a."Job_Install")::numeric ELSE 0 END AS install_count,
     CASE WHEN btrim(a."Job_Repair") ~ '^[0-9]+$' THEN btrim(a."Job_Repair")::numeric ELSE 0 END AS repair_count
   FROM public.allconnect a
-  WHERE p_month IS NULL OR p_month = '' OR btrim(a."Month") = p_month
+  WHERE p_month IS NULL OR p_month = '' OR btrim(a."Month") <= p_month
 ), performance_dates AS MATERIALIZED (
   -- Parse once per distinct date instead of repeating it for every job row.
   SELECT value,

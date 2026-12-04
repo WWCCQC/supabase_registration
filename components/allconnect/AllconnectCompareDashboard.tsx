@@ -177,7 +177,7 @@ export default function AllconnectCompareDashboard() {
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Technicians');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
         ['พื้นที่', rbm || 'ทุกพื้นที่'], ['สถานะการปิดงาน', status === 'all' ? 'ทั้งหมด' : WORK_LABELS[status]],
-        ['เดือน', month || 'ทุกเดือน'], ['ทะเบียนช่าง', 'allconnect_technicians'], ['สถานะช่าง', 'หัวหน้า'],
+        ['เดือน', month ? `สะสมถึงสิ้น ${month}` : 'ทุกเดือน'], ['ทะเบียนช่าง', 'allconnect_technicians'], ['สถานะช่าง', 'หัวหน้า'],
         ['คำค้นหา', query], ['ข้อมูลนำเข้าล่าสุด (เวลาไทย)', dateTime(first.dataset.importedAt)],
         ['รายการ Allconnect ทั้งหมด', first.dataset.totalRows], ['แถวที่ส่งออก', rows.length],
       ]), 'Filters');
@@ -203,7 +203,7 @@ export default function AllconnectCompareDashboard() {
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Provider Summary');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
-        ['พื้นที่ RBM', rbm || 'ทุกพื้นที่'], ['เดือน', month || 'ทุกเดือน'],
+        ['พื้นที่ RBM', rbm || 'ทุกพื้นที่'], ['เดือน', month ? `สะสมถึงสิ้น ${month}` : 'ทุกเดือน'],
         ['ข้อมูล All connect อัปเดตล่าสุด (เวลาไทย)', dateTime(data.dataset.updatedAt)],
         ['ข้อมูลช่างอัปเดตล่าสุด (เวลาไทย)', dateTime(data.dataset.techniciansUpdatedAt)],
         ['จำนวนแถวที่ส่งออก', depots.length],
@@ -304,8 +304,8 @@ export default function AllconnectCompareDashboard() {
                   <span className={styles.insightTotalIcon}><ClipboardX size={22} strokeWidth={1.8} aria-hidden="true" /></span>
                   <div>
                     <span className={styles.insightTotalScope}>{month ? `${monthName(month)} ${month.slice(0, 4)}` : 'ภาพรวมทุกเดือน'}</span>
-                    <h3>{month ? 'ช่างที่ไม่มีการปิดงานในเดือนที่เลือก' : 'ช่างที่ไม่มีการปิดงานทุกเดือน'}</h3>
-                    <p>{month ? 'ไม่พบการปิดงานในเดือนที่เลือก' : 'ไม่พบการปิดงานตลอดทุกเดือนที่มีข้อมูล'}</p>
+                    <h3>{month ? 'ช่างที่ยังไม่มีการปิดงานถึงสิ้นเดือนที่เลือก' : 'ช่างที่ไม่มีการปิดงานทุกเดือน'}</h3>
+                    <p>{month ? 'ไม่พบการปิดงานตั้งแต่เดือนแรกที่มีข้อมูลจนถึงสิ้นเดือนที่เลือก' : 'ไม่พบการปิดงานตลอดทุกเดือนที่มีข้อมูล'}</p>
                   </div>
                 </div>
                 <div className={styles.insightTotalValue}>
@@ -334,7 +334,7 @@ export default function AllconnectCompareDashboard() {
                   </ul> : <p className={styles.insightEmpty}>ยังไม่มีข้อมูลรายเดือน</p>}
                 </div>
                 <div className={styles.insightPanel}>
-                  <h3><span className={styles.insightIcon}><MapPin size={16} strokeWidth={2} aria-hidden="true" /></span>ไม่มีการปิดงานรายพื้นที่ <small>{month || 'ทุกเดือน'}</small></h3>
+                  <h3><span className={styles.insightIcon}><MapPin size={16} strokeWidth={2} aria-hidden="true" /></span>ไม่มีการปิดงานรายพื้นที่ <small>{month ? `สะสมถึง ${month}` : 'ทุกเดือน'}</small></h3>
                   {insights?.regions.length ? <ul className={styles.insightRegionGrid}>
                     {insights.regions.map(region => <li key={region.rbm} className={styles.insightRow}>
                       <span>{region.rbm}</span><strong>{number(region.withoutWork)} กองงาน</strong>
@@ -342,7 +342,7 @@ export default function AllconnectCompareDashboard() {
                   </ul> : <p className={styles.insightEmpty}>ยังไม่มีข้อมูลพื้นที่</p>}
                 </div>
                 <div className={styles.insightPanel}>
-                  <h3><span className={styles.insightIcon}><Building2 size={16} strokeWidth={2} aria-hidden="true" /></span>5 บริษัทที่มีช่างไม่มีการปิดงานมากที่สุด <small>{month || 'ทุกเดือน'}</small></h3>
+                  <h3><span className={styles.insightIcon}><Building2 size={16} strokeWidth={2} aria-hidden="true" /></span>5 บริษัทที่มีช่างไม่มีการปิดงานมากที่สุด <small>{month ? `สะสมถึง ${month}` : 'ทุกเดือน'}</small></h3>
                   {insights?.companies.length ? <ul className={styles.insightCompanies}>
                     {insights.companies.map(company => <li key={company.name}>
                       <span>{company.name}</span><strong>{number(company.withoutWork)} กองงาน</strong>

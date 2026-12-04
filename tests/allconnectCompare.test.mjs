@@ -200,3 +200,11 @@ test('invalid or unbounded pagination, status and filters are rejected', () => {
     { q: 'x'.repeat(201) }, { rbm: 'x'.repeat(201) },
   ]) assert.throws(() => parseCompareParams(new URLSearchParams(values)));
 });
+
+test('selected month counts completed jobs cumulatively through that month in every compare function', () => {
+  for (const file of ['create-allconnect-compare-split.sql', 'create-allconnect-jobs-dashboard.sql', 'create-allconnect-region-hierarchy.sql']) {
+    const sql = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.match(sql, /btrim\(a\."Month"\) <= p_month/, file);
+    assert.doesNotMatch(sql, /btrim\(a\."Month"\) = p_month/, file);
+  }
+});

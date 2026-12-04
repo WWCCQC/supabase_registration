@@ -1,4 +1,5 @@
--- Aggregate from the same latest head registrations and completed-job rules as the summary.
+-- Aggregate from the same latest head registrations and completed-job rules as the summary
+-- (a selected month counts jobs cumulatively through that month).
 CREATE OR REPLACE FUNCTION public.allconnect_compare_region_hierarchy(p_rbm text, p_month text DEFAULT NULL)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $function$
     WITH job_source AS MATERIALIZED (
@@ -6,7 +7,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $func
         CASE WHEN btrim(a."Job_Install") ~ '^[0-9]+$' THEN btrim(a."Job_Install")::numeric ELSE 0 END AS install_count,
         CASE WHEN btrim(a."Job_Repair") ~ '^[0-9]+$' THEN btrim(a."Job_Repair")::numeric ELSE 0 END AS repair_count
       FROM public.allconnect a
-      WHERE p_month IS NULL OR btrim(a."Month") = p_month
+      WHERE p_month IS NULL OR btrim(a."Month") <= p_month
     ), source_meta AS (
       SELECT count(*) AS total_rows,
              count(*) FILTER (WHERE handler_id IS NULL) AS missing_handler_rows,
