@@ -13,6 +13,7 @@ const PROTECTED_PATHS = [
   '/admin',
   '/admin-directory',
   '/allconnect-compare-tech',
+  '/technician-by-depot',
   '/ww-provider'
 ];
 
@@ -37,11 +38,25 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const token = request.cookies.get('auth-token')?.value;
 
-  // This role can read the Allconnect report and use the login/logout endpoints only.
+  // Restrict report viewers before the general page and API rules.
   if (token && pathname !== '/login') {
     try {
       const secret = new TextEncoder().encode(JWT_SECRET);
       const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
+      if (payload.role === 'technician_depot_viewer') {
+        const isRead = request.method === 'GET' || request.method === 'HEAD';
+        if ((isRead && (
+          pathname === '/technician-by-depot' || pathname === '/api/technician-by-depot' ||
+          pathname === '/api/auth/me' || pathname === '/images/ww-3d-sphere.png'
+        )) || (request.method === 'POST' && pathname === '/api/auth/logout')) {
+          return NextResponse.next();
+        }
+        if (pathname.startsWith('/api/')) {
+          return NextResponse.json({ error: 'ไม่มีสิทธิ์เข้าถึง' }, { status: 403 });
+        }
+        return NextResponse.redirect(new URL('/technician-by-depot', request.url), 303);
+      }
+
       if (payload.role === 'allconnect_viewer') {
         if (pathname === '/allconnect-compare-tech' || pathname === '/api/allconnect-compare' ||
             pathname.startsWith('/api/auth/')) {
@@ -92,6 +107,10 @@ export async function middleware(request: NextRequest) {
     const secret = new TextEncoder().encode(JWT_SECRET);
     const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
     const userRole = (payload as any).role;
+
+    if (pathname === '/technician-by-depot') {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
 
     // เช็ค role permissions
     if (ADMIN_ONLY_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`))) {

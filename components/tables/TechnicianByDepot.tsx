@@ -13,16 +13,42 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 const proxyImg = (u: string, thumb: boolean) => `/api/img?${thumb ? "thumb=1&" : ""}u=${encodeURIComponent(u)}`;
 const workTypeLabel = (w: string) => WORK_TYPE_LABEL[w as keyof typeof WORK_TYPE_LABEL] ?? w;
 
-function Person({ person, role, onPreview }: { person: DepotPerson; role: "head" | "member"; onPreview: (p: DepotPerson) => void }) {
+function directPhotoUrl(value: string, thumb: boolean): string | undefined {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return;
+    if (url.hostname === "drive.google.com" || url.hostname === "drive.usercontent.google.com") {
+      const id = url.searchParams.get("id") ?? url.pathname.match(/\/d\/([\w-]+)/)?.[1];
+      if (id && /^[\w-]+$/.test(id)) {
+        const params = new URLSearchParams({ id, sz: thumb ? "w160" : "w1600" });
+        const resourceKey = url.searchParams.get("resourcekey");
+        if (resourceKey) params.set("resourcekey", resourceKey);
+        return `https://drive.google.com/thumbnail?${params}`;
+      }
+    }
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
+function Person({ person, role, onPreview, photoUrl }: {
+  person: DepotPerson;
+  role: "head" | "member";
+  onPreview: (p: DepotPerson) => void;
+  photoUrl: typeof directPhotoUrl;
+}) {
+  const thumbnail = person.photo ? photoUrl(person.photo, true) : undefined;
   return (
     <span className={role === "head" ? styles.personHead : styles.person}>
-      {person.photo ? (
+      {thumbnail ? (
         <button type="button" className={styles.photoButton} onClick={() => onPreview(person)} aria-label={`ดูรูป ${person.name}`}>
           <img
-            src={proxyImg(person.photo, true)}
+            src={thumbnail}
             alt=""
             className={styles.photo}
             loading="lazy"
+            referrerPolicy="no-referrer"
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.opacity = "0.25"; }}
           />
         </button>
@@ -66,7 +92,7 @@ function StatCard(props: StatCardProps) {
 }
 
 /** Workgroups (head + paired members, with photos) by RBM, CBM, province and depot. */
-export default function TechnicianByDepot() {
+export default function TechnicianByDepot({ directPhotos = false }: { directPhotos?: boolean }) {
   const [data, setData] = React.useState<DepotWorkgroupsResponse | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
@@ -77,6 +103,8 @@ export default function TechnicianByDepot() {
   const [exporting, setExporting] = React.useState(false);
   const tableWrapRef = React.useRef<HTMLDivElement>(null);
   const showToast = useToast();
+  const photoUrl = directPhotos ? directPhotoUrl : proxyImg;
+  const previewUrl = preview?.photo ? photoUrl(preview.photo, false) : undefined;
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -220,11 +248,11 @@ export default function TechnicianByDepot() {
                   </td>
                   <td className={styles.team}>{w.teamName || "—"}</td>
                   <td>
-                    {w.head ? <Person person={w.head} role="head" onPreview={setPreview} /> : <span className={styles.noHead}>ไม่พบหัวหน้า</span>}
+                    {w.head ? <Person person={w.head} role="head" onPreview={setPreview} photoUrl={photoUrl} /> : <span className={styles.noHead}>ไม่พบหัวหน้า</span>}
                   </td>
                   <td>
                     {w.members.length ? (
-                      <span className={styles.members}>{w.members.map((m, i) => <Person key={`${m.techId ?? m.name}-${i}`} person={m} role="member" onPreview={setPreview} />)}</span>
+                      <span className={styles.members}>{w.members.map((m, i) => <Person key={`${m.techId ?? m.name}-${i}`} person={m} role="member" onPreview={setPreview} photoUrl={photoUrl} />)}</span>
                     ) : (
                       <span className={styles.solo}>ไม่มีลูกน้อง</span>
                     )}
@@ -249,11 +277,11 @@ export default function TechnicianByDepot() {
         )}
       </div>
 
-      {preview?.photo && (
+      {preview && previewUrl && (
         <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label={preview.name} onClick={() => setPreview(null)}>
           <figure className={styles.lightboxFigure} onClick={(e) => e.stopPropagation()}>
             <button type="button" className={styles.lightboxClose} onClick={() => setPreview(null)} aria-label="ปิด" autoFocus><X size={18} /></button>
-            <img src={proxyImg(preview.photo, false)} alt={preview.name} />
+            <img src={previewUrl} alt={preview.name} referrerPolicy="no-referrer" />
             <figcaption>{preview.name}{preview.techId ? ` · ${preview.techId}` : ""}</figcaption>
           </figure>
         </div>

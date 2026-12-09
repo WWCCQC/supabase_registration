@@ -7,7 +7,7 @@ import { buildDepotWorkgroups, type DepotTechnicianRow } from "@/lib/depotWorkgr
 export const dynamic = "force-dynamic";
 
 const COLUMNS =
-  "national_id,tech_id,full_name,workgroup_status,work_type,provider,RBM,CBM,province,depot_name,depot_code,team_name,division,doc_tech_card_url";
+  "tech_id,full_name,workgroup_status,work_type,provider,RBM,CBM,province,depot_name,depot_code,team_name,division,doc_tech_card_url";
 
 /** Every technician grouped into workgroups (head + paired members), with photos. Requires a signed-in user. */
 export async function GET(request: NextRequest) {

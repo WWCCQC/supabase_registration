@@ -1,7 +1,6 @@
 /** Pairs workgroup heads with their members for the "Technician by depot" view. */
 
 export type DepotTechnicianRow = {
-  national_id: string | null;
   tech_id: string | null;
   full_name: string | null;
   workgroup_status: string | null;
@@ -85,7 +84,7 @@ export function buildDepotWorkgroups(rows: DepotTechnicianRow[], cbmLabel: (cbm:
   for (const [key, group] of byKey) {
     const heads = group.filter(isHead);
     const members = group.filter((r) => !isHead(r));
-    const headGroups = heads.map((h, i) => toWorkgroup(h, `${key}|${h.national_id ?? h.tech_id ?? i}`, toPerson(h), cbmLabel(text(h.CBM))));
+    const headGroups = heads.map((h, i) => toWorkgroup(h, `${key}|head|${i}`, toPerson(h), cbmLabel(text(h.CBM))));
     const unpaired = new Map<string, DepotWorkgroup>();
 
     for (const m of members) {

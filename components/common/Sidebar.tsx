@@ -55,7 +55,12 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
       {/* Navigation */}
       <nav className="sidebar-nav">
-        {isAllconnectViewer ? (
+        {pathname === '/technician-by-depot' ? (
+          <Link href="/technician-by-depot" className={itemClass(true)} title="Technician by depot">
+            <span className="snav-icon"><UsersRound aria-hidden="true" /></span>
+            {!collapsed && <span className="snav-text">Technician by depot</span>}
+          </Link>
+        ) : isAllconnectViewer ? (
           <Link
             href="/allconnect-compare-tech"
             className={itemClass(pathname === '/allconnect-compare-tech')}

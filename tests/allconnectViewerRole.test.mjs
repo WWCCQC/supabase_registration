@@ -21,20 +21,22 @@ new Function('require', 'module', 'exports', source)(name => {
   return require(name);
 }, module, module.exports);
 
-test('allconnect viewer is confined to the report and auth endpoints', async t => {
-  t.after(() => {
-    if (previousSecret === undefined) delete process.env.JWT_SECRET;
-    else process.env.JWT_SECRET = previousSecret;
+async function visit(role, pathname, method = 'GET') {
+  const token = role ? await new SignJWT({ role }).setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime('5m').sign(new TextEncoder().encode(secret)) : null;
+  const request = new NextRequest(`http://localhost${pathname}`, {
+    method,
+    headers: token ? { cookie: `auth-token=${token}` } : {},
   });
+  return module.exports.middleware(request);
+}
 
-  async function visit(role, pathname) {
-    const token = role ? await new SignJWT({ role }).setProtectedHeader({ alg: 'HS256' })
-      .setExpirationTime('5m').sign(new TextEncoder().encode(secret)) : null;
-    const request = new NextRequest(`http://localhost${pathname}`, {
-      headers: token ? { cookie: `auth-token=${token}` } : {},
-    });
-    return module.exports.middleware(request);
-  }
+test.after(() => {
+  if (previousSecret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = previousSecret;
+});
+
+test('allconnect viewer is confined to the report and auth endpoints', async () => {
 
   for (const pathname of ['/', '/dashboard', '/admin-directory', '/manual']) {
     const response = await visit('allconnect_viewer', pathname);
@@ -52,4 +54,27 @@ test('allconnect viewer is confined to the report and auth endpoints', async t =
   assert.equal((await visit('manager', '/dashboard')).headers.get('x-middleware-next'), '1');
   assert.match((await visit(null, '/allconnect-compare-tech')).headers.get('location') ?? '', /\/login\?/);
   assert.match(module.exports.config.matcher.join(' '), /\(\?!_next/);
+});
+
+test('depot viewer can open only the depot report and the endpoints it needs', async () => {
+  const role = 'technician_depot_viewer';
+  for (const pathname of ['/', '/dashboard', '/admin-directory', '/allconnect-compare-tech', '/manual']) {
+    const response = await visit(role, pathname);
+    assert.equal(response.headers.get('location'), 'http://localhost/technician-by-depot', pathname);
+  }
+  for (const [pathname, method] of [
+    ['/api/technicians', 'GET'], ['/api/img', 'GET'], ['/api/allconnect-compare', 'GET'],
+    ['/api/auth/portal/start', 'GET'], ['/api/auth/login', 'POST'], ['/api/technician-by-depot', 'POST'],
+  ]) {
+    assert.equal((await visit(role, pathname, method)).status, 403, pathname);
+  }
+  for (const [pathname, method] of [
+    ['/technician-by-depot', 'GET'], ['/api/technician-by-depot', 'GET'], ['/api/auth/me', 'GET'],
+    ['/api/auth/logout', 'POST'], ['/images/ww-3d-sphere.png', 'GET'],
+  ]) {
+    assert.equal((await visit(role, pathname, method)).headers.get('x-middleware-next'), '1', pathname);
+  }
+  assert.match((await visit(null, '/technician-by-depot')).headers.get('location') ?? '', /\/login\?/);
+  assert.equal((await visit('user', '/technician-by-depot')).headers.get('location'), 'http://localhost/');
+  assert.equal((await visit('user', '/')).headers.get('x-middleware-next'), '1');
 });

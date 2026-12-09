@@ -3,6 +3,11 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import RobotAssemble from './RobotAssemble';
 
+function viewerHome(role?: string) {
+  if (role === 'allconnect_viewer') return '/allconnect-compare-tech';
+  if (role === 'technician_depot_viewer') return '/technician-by-depot';
+}
+
 export default function LoginPage() {
   const TAGLINE = 'Strategic Assurance Office / Last-Mile Service Management';
   const [employeeId, setEmployeeId] = useState('');
@@ -69,9 +74,7 @@ export default function LoginPage() {
         if (data.authenticated) {
           // ถ้า login แล้วให้ไปหน้าที่ต้องการ หรือหน้าแรก
           const urlParams = new URLSearchParams(window.location.search);
-          const redirectTo = data.user?.role === 'allconnect_viewer'
-            ? '/allconnect-compare-tech'
-            : urlParams.get('redirect') || '/';
+          const redirectTo = viewerHome(data.user?.role) ?? (urlParams.get('redirect') || '/');
           window.location.href = redirectTo;
           return;
         }
@@ -110,7 +113,7 @@ export default function LoginPage() {
       if (response.ok) {
         // Viewer opens its only permitted page; existing roles keep their home page.
         setTimeout(() => {
-          window.location.replace(data.user?.role === 'allconnect_viewer' ? '/allconnect-compare-tech' : '/');
+          window.location.replace(viewerHome(data.user?.role) ?? '/');
         }, 500); // รอ 500ms ให้ cookie ถูกตั้งเสร็จ
       } else {
         setError(data.error || 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ');
