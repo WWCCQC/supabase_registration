@@ -21,7 +21,8 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/api/(.*)',
+        // /api/img sets its own caching for photos.
+        source: '/api/:path((?!img$).*)',
         headers: [
           {
             key: 'Cache-Control',
