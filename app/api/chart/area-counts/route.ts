@@ -71,6 +71,7 @@ export async function GET(req: Request) {
     const rbmAcc: Record<string, MapAcc> = {};
     const provinceAcc: Record<string, MapAcc & { technicians: Record<string, number> }> = {};
     const newAcc = (): MapAcc => ({ installation: 0, repair: 0, depots: new Set() });
+    const totalAcc = newAcc();
 
     for (let from = 0; ; from += PAGE_SIZE) {
       const { data, error } = await buildQuery().range(from, from + PAGE_SIZE - 1);
@@ -86,7 +87,7 @@ export async function GET(req: Request) {
 
         const province = String(row.province || "").trim();
         const depot = String(row.depot_code || "").trim();
-        const targets: MapAcc[] = [(rbmAcc[rbm] ??= newAcc())];
+        const targets: MapAcc[] = [totalAcc, (rbmAcc[rbm] ??= newAcc())];
         if (province) {
           const p = (provinceAcc[province] ??= { ...newAcc(), technicians: {} });
           p.technicians[rbm] = (p.technicians[rbm] || 0) + 1;
@@ -105,6 +106,7 @@ export async function GET(req: Request) {
       technicians,
       workgroups,
       map: {
+        total: toStat(totalAcc),
         rbms: Object.fromEntries(Object.entries(rbmAcc).map(([k, v]) => [k, toStat(v)])),
         provinces: Object.fromEntries(Object.entries(provinceAcc).map(([k, v]) => [k, { ...toStat(v), technicians: v.technicians }])),
       },

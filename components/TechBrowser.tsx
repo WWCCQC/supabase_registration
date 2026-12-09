@@ -650,7 +650,7 @@ export default function TechBrowser() {
       if (requestId === areaRequestRef.current) setAreaCounts(json);
     } catch (error) {
       console.error("Error fetching area counts:", error);
-      if (requestId === areaRequestRef.current) setAreaCounts({ technicians: {}, workgroups: {}, map: { rbms: {}, provinces: {} } });
+      if (requestId === areaRequestRef.current) setAreaCounts({ technicians: {}, workgroups: {}, map: { total: { installation: 0, repair: 0, depots: 0 }, rbms: {}, provinces: {} } });
     }
   }
 

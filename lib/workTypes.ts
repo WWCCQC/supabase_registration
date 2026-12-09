@@ -23,6 +23,8 @@ export type AreaCounts = {
   workgroups: AreaPivot;
   /** map data: per RBM, and per province with its technician count in each RBM (a province can span RBMs, e.g. Bangkok) */
   map: {
+    /** whole filtered scope; depots are distinct overall, so this is not the sum of `rbms` */
+    total: AreaMapStat;
     rbms: Record<string, AreaMapStat>;
     provinces: Record<string, AreaMapStat & { technicians: Record<string, number> }>;
   };

@@ -74,6 +74,35 @@ const edgePoint = (card: Point & { w: number }, p: Point): Point => ({
 
 type Tip = { x: number; y: number; name: string };
 
+/** Totals for the whole filtered scope, shown above the map. */
+function Summary({ total }: { total?: MapData["total"] }) {
+  const all = total ? total.installation + total.repair : 0;
+  const v = (n?: number) => (total ? fmt(n ?? 0) : "–");
+  return (
+    <div className={styles.summary}>
+      <div className={`${styles.sItem} ${styles.sMain}`}>
+        <small>กองงานช่างทั้งหมด</small>
+        <b>{v(all)}<span>กองงาน</span></b>
+        <span className={styles.sBar} aria-hidden="true">
+          <i style={{ width: `${all ? ((total?.installation ?? 0) / all) * 100 : 0}%` }} />
+        </span>
+      </div>
+      <div className={styles.sItem}>
+        <small><i className={styles.sKeyInstall} />{WORK_TYPE_LABEL.Installation}</small>
+        <b>{v(total?.installation)}</b>
+      </div>
+      <div className={styles.sItem}>
+        <small><i className={styles.sKeyRepair} />{WORK_TYPE_LABEL.Repair}</small>
+        <b>{v(total?.repair)}</b>
+      </div>
+      <div className={styles.sItem}>
+        <small>Depot</small>
+        <b>{v(total?.depots)}</b>
+      </div>
+    </div>
+  );
+}
+
 export default function RbmThailandMap({ data, selectedRbm, onRbmClick }: Props) {
   const [hoverRbm, setHoverRbm] = React.useState<string | null>(null);
   const [tip, setTip] = React.useState<Tip | null>(null);
@@ -142,6 +171,8 @@ export default function RbmThailandMap({ data, selectedRbm, onRbmClick }: Props)
           <p>นับเฉพาะหัวหน้ากองงาน</p>
         </div>
       </header>
+
+      <Summary total={data?.total} />
 
       <div className={styles.mapBox} ref={boxRef}>
         <svg viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`} className={styles.map} role="img" aria-label="แผนที่ประเทศไทย ระบายสีตาม RBM พร้อมจำนวนกองงานและ Depot">
